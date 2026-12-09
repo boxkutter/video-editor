@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/boxkutter/video-editor/audio-editor/schema/project.schema.json",
+  "title": "Audio editor timeline",
+  "description": "The project data the audio editor produces and consumes. Native editors and server-side renderers can read and write the same data. Times are milliseconds.",
+  "type": "object",
+  "required": ["assets", "tracks"],
+  "properties": {
+    "assets": { "type": "array", "items": { "$ref": "#/$defs/asset" } },
+    "tracks": { "type": "array", "items": { "$ref": "#/$defs/track" } },
+    "tempo": { "type": "number", "minimum": 20, "maximum": 300, "default": 120, "description": "Beats per minute: the grid, metronome and quantising. It never moves anything on the timeline." },
+    "beats_per_bar": { "type": "integer", "minimum": 1, "maximum": 16, "default": 4 },
+    "master_volume": { "type": "number", "minimum": 0, "maximum": 2, "default": 1 }
+  },
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "required": ["id", "kind", "ref"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,40}$" },
+        "kind": { "const": "audio" },
+        "ref": { "type": "string", "description": "The host's identifier for the sound file; resolved to a URL by the host." },
+        "name": { "type": "string" },
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "channels": { "type": "integer", "minimum": 1 },
+        "sample_rate": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "track": {
+      "type": "object",
+      "required": ["id", "kind", "clips"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,40}$" },
+        "kind": { "enum": ["audio", "midi"] },
+        "name": { "type": "string" },
+        "muted": { "type": "boolean" },
+        "solo": { "type": "boolean", "description": "When any track is soloed only soloed tracks are heard." },
+        "volume": { "type": "number", "minimum": 0, "maximum": 2 },
+        "pan": { "type": "number", "minimum": -1, "maximum": 1 },
+        "instrument": { "type": "string", "description": "MIDI tracks: an instrument id the host's editor offers (built in: piano, epiano, organ, pluck, bass, pad, lead, bell, drums)." },
+        "effects": { "type": "array", "description": "Applied in order to the whole track.", "items": { "type": "object", "required": ["type", "amount"], "properties": { "type": { "enum": ["low_cut", "high_cut", "echo", "reverb", "compressor"] }, "amount": { "type": "number", "description": "low_cut and high_cut are Hz; the others 0 to 1." } } } },
+        "clips": { "type": "array", "description": "Clips on one track never overlap.", "items": { "$ref": "#/$defs/clip" } }
+      }
+    },
+    "clip": {
+      "type": "object",
+      "required": ["id", "start_ms", "duration_ms"],
+      "properties": {
+        "id": { "type": "string" },
+        "start_ms": { "type": "integer", "minimum": 0 },
+        "duration_ms": { "type": "integer", "minimum": 50 },
+        "name": { "type": "string", "maxLength": 80 },
+        "asset_id": { "type": "string", "description": "Audio clips." },
+        "in_ms": { "type": "integer", "minimum": 0, "description": "Where in the content (the sound file, or the notes) the clip begins." },
+        "speed": { "type": "number", "minimum": 0.25, "maximum": 4, "description": "Audio clips; also changes pitch." },
+        "volume": { "type": "number", "minimum": 0, "maximum": 2 },
+        "pan": { "type": "number", "minimum": -1, "maximum": 1 },
+        "fade_in_ms": { "type": "integer", "minimum": 0 },
+        "fade_out_ms": { "type": "integer", "minimum": 0 },
+        "notes": {
+          "type": "array",
+          "description": "MIDI clips. Note times are in content time: a note sounds at clip.start_ms + (note.start_ms - clip.in_ms), cut to the clip.",
+          "items": { "type": "object", "required": ["pitch", "start_ms", "duration_ms"], "properties": { "id": { "type": "string" }, "pitch": { "type": "integer", "minimum": 0, "maximum": 127 }, "start_ms": { "type": "integer", "minimum": 0 }, "duration_ms": { "type": "integer", "minimum": 1 }, "velocity": { "type": "integer", "minimum": 1, "maximum": 127 } } }
+        }
+      }
+    }
+  }
+}

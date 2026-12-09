@@ -1,0 +1,31 @@
+# Publishes @boxkutter/audio-editor to GitHub Packages when an audio-v* tag is pushed
+# (git tag audio-v0.1.0 && git push origin audio-v0.1.0). The tag must equal audio-editor/package.json's version.
+name: Publish audio editor
+on:
+  push:
+    tags: ["audio-v*"]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: audio-editor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: audio-editor/package-lock.json
+          registry-url: https://npm.pkg.github.com
+          scope: "@boxkutter"
+      - run: npm ci
+      - name: Tag matches package version
+        run: test "audio-v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: npm run typecheck && npm test && npm run build
+      - run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
